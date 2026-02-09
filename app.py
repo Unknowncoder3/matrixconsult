@@ -2,7 +2,7 @@ from flask import Flask, request, jsonify, send_from_directory
 from dotenv import load_dotenv
 import os
 from flask_cors import CORS
-from openai import OpenAI   # ONLY PROVIDER CHANGE
+from groq import Groq    # ONLY PROVIDER CHANGE
 
 
 app = Flask(__name__)
@@ -11,11 +11,13 @@ CORS(app)
 # ===== CONFIG =====
 load_dotenv()
 
-# DeepSeek Client
-client = OpenAI(
-    base_url="https://api.deepseek.com",
-    api_key=os.getenv("DEEPSEEK_KEY")
+# ===== GROQ CLIENT =====
+client = Groq(
+    api_key=os.getenv("GROQ_API_KEY")
 )
+
+# =======================
+
 
 SYSTEM_PROMPT = """
 ROLE
@@ -58,7 +60,7 @@ conversation = [
 ]
 
 
-# ===== STATIC ROUTES (UNCHANGED) =====
+# ===== STATIC ROUTES =====
 @app.route("/")
 def serve_ui():
     return send_from_directory(".", "index.html")
@@ -70,7 +72,7 @@ def css():
 @app.route("/script.js")
 def js():
     return send_from_directory(".", "script.js")
-# =====================================
+# =========================
 
 
 @app.route("/api/chat", methods=["POST"])
@@ -80,16 +82,16 @@ def chat():
 
     conversation.append({"role": "user", "content": user_msg})
 
-    # ===== ONLY AI PROVIDER CHANGED TO DEEPSEEK =====
+    # ===== GROQ AI CALL =====
 
     response = client.chat.completions.create(
-        model="deepseek-r1-distill-llama-70b",
-        messages=conversation
-    )
+    model="llama-3.3-70b-versatile",
+    messages=conversation
+)
 
     reply = response.choices[0].message.content
 
-    # =================================================
+    # ========================
 
     conversation.append({"role": "assistant", "content": reply})
 
